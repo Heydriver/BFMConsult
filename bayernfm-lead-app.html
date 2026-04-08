@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BayernFM Consult · Beratungsanfrage</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F5F3ED;
+  --card: #FFFFFF;
+  --border: #DCD7CC;
+  --text: #1C1C1C;
+  --muted: #7A756B;
+  --accent: #1A5276;
+  --green: #0A6E5C;
+  --serif: 'Source Serif 4', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--sans); color: var(--text); background: var(--bg); min-height: 100vh; }
+
+/* ── Grain overlay ── */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Header ── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 28px; border-bottom: 1px solid var(--border);
+  background: rgba(245,243,237,0.88); backdrop-filter: blur(14px);
+  position: sticky; top: 0; z-index: 10;
+}
+.logo { font-family: var(--serif); font-size: 1.3rem; font-weight: 700; color: var(--accent); letter-spacing: -0.4px; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.tag {
+  font-size: 0.65rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--muted); background: #EAE5DA; padding: 4px 12px; border-radius: 20px;
+}
+.btn-admin {
+  font-size: 0.65rem; font-weight: 600; padding: 4px 12px; border-radius: 20px;
+  border: 1px solid var(--border); background: transparent; color: var(--muted);
+  cursor: pointer; font-family: var(--sans); transition: all 0.2s;
+}
+.btn-admin:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-admin.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ── Container ── */
+.container { max-width: 640px; margin: 0 auto; padding: 44px 20px 80px; position: relative; z-index: 1; }
+
+/* ── Typography ── */
+h1 { font-family: var(--serif); font-size: 2.1rem; font-weight: 700; line-height: 1.18; margin-bottom: 10px; }
+h1 .accent { color: var(--green); }
+.subtitle { font-size: 0.95rem; color: var(--muted); line-height: 1.65; margin-bottom: 36px; }
+
+/* ── Form ── */
+.form-section { margin-bottom: 28px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+label.field-label { display: block; font-size: 0.78rem; font-weight: 600; color: #4A4A4A; margin-bottom: 5px; letter-spacing: 0.015em; }
+input, textarea {
+  width: 100%; padding: 11px 14px; font-size: 0.92rem; font-family: var(--sans);
+  border: 1.5px solid var(--border); border-radius: 9px; background: var(--card);
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+}
+input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,82,118,0.07); }
+input::placeholder, textarea::placeholder { color: #bbb; }
+textarea { min-height: 76px; resize: vertical; }
+.field-group { margin-bottom: 16px; }
+
+/* ── Product Cards ── */
+.products-label { font-size: 0.9rem; font-weight: 600; color: #3A3A3A; margin-bottom: 12px; }
+.product-list { display: flex; flex-direction: column; gap: 9px; }
+.product-card {
+  display: flex; align-items: flex-start; gap: 13px; padding: 14px 16px;
+  border-radius: 11px; border: 2px solid transparent; background: var(--card);
+  cursor: pointer; transition: all 0.22s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+.product-card:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+.product-card.selected { border-color: var(--sel-color, var(--accent)); background: color-mix(in srgb, var(--sel-color, var(--accent)) 5%, white); }
+.product-icon { font-size: 1.6rem; line-height: 1; flex-shrink: 0; margin-top: 1px; }
+.product-name { font-size: 0.9rem; font-weight: 600; }
+.product-desc { font-size: 0.78rem; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+.product-check { margin-left: auto; font-size: 1.15rem; flex-shrink: 0; opacity: 0; transition: opacity 0.2s; }
+.product-card.selected .product-check { opacity: 1; }
+
+/* ── Submit ── */
+.btn-submit {
+  width: 100%; padding: 15px; font-size: 1rem; font-weight: 600; font-family: var(--sans);
+  border: none; border-radius: 11px; color: #fff; cursor: pointer; transition: all 0.3s;
+  background: linear-gradient(135deg, var(--accent), var(--green));
+  box-shadow: 0 4px 18px rgba(26,82,118,0.28); letter-spacing: 0.01em;
+}
+.btn-submit:disabled { background: #ccc; box-shadow: none; cursor: default; }
+.btn-submit:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(26,82,118,0.35); }
+.form-hint { font-size: 0.72rem; color: #aaa; text-align: center; margin-top: 10px; }
+
+/* ── Screens ── */
+.screen { animation: fadeUp 0.45s ease both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.hidden { display: none !important; }
+
+/* ── Confirmation ── */
+.confirm-card {
+  text-align: center; background: var(--card); border-radius: 16px; padding: 48px 28px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid #E8E4DD;
+}
+.confirm-icon { font-size: 3.2rem; margin-bottom: 14px; }
+.confirm-card h2 { font-family: var(--serif); font-size: 1.5rem; margin-bottom: 8px; }
+.confirm-card p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+.confirm-badge {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px;
+  border-radius: 9px; font-size: 0.82rem; font-weight: 600; margin-top: 20px;
+}
+.confirm-summary {
+  margin-top: 22px; padding: 14px 18px; background: var(--bg); border-radius: 9px; text-align: left;
+}
+.confirm-summary .label { font-size: 0.68rem; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+.confirm-summary .detail { font-size: 0.85rem; color: #444; line-height: 1.6; }
+.btn-reset {
+  margin-top: 24px; padding: 11px 26px; font-size: 0.85rem; font-weight: 600;
+  border: 1.5px solid var(--border); border-radius: 9px; background: transparent;
+  cursor: pointer; font-family: var(--sans); color: #666; transition: background 0.2s;
+}
+.btn-reset:hover { background: #EDE8DF; }
+
+/* ── Sending Overlay ── */
+.sending-card { text-align: center; padding: 56px 28px; }
+.spinner { width: 40px; height: 40px; border: 3px solid #e0e0e0; border-top-color: var(--accent);
+  border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 18px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Admin / Lead DB ── */
+.lead-card {
+  background: var(--card); border-radius: 11px; padding: 14px 18px;
+  border: 1px solid #E8E4DD; box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  border-left: 4px solid var(--accent); margin-bottom: 10px;
+}
+.lead-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 7px; }
+.lead-name { font-weight: 600; font-size: 0.9rem; }
+.lead-sparkasse { font-size: 0.78rem; color: var(--muted); margin-top: 1px; }
+.lead-date { font-size: 0.68rem; color: #bbb; white-space: nowrap; }
+.lead-tags { display: flex; gap: 7px; flex-wrap: wrap; font-size: 0.72rem; }
+.lead-tag { padding: 2px 9px; border-radius: 5px; font-weight: 600; }
+.lead-note { font-size: 0.78rem; color: #666; margin-top: 7px; font-style: italic; }
+.lead-count { font-size: 0.72rem; color: #bbb; text-align: center; margin-top: 12px; }
+.empty-state { text-align: center; padding: 40px; color: #aaa; }
+.empty-state .icon { font-size: 2.4rem; margin-bottom: 10px; }
+
+/* ── Responsive ── */
+@media (max-width: 520px) {
+  .row { grid-template-columns: 1fr; }
+  h1 { font-size: 1.65rem; }
+  .container { padding: 28px 16px 60px; }
+  .header { padding: 14px 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="header">
+  <div class="logo">BayernFM Consult</div>
+  <div class="header-right">
+    <span class="tag">Energie & Nachhaltigkeit</span>
+    <button class="btn-admin" id="btnAdmin" onclick="toggleAdmin()">📋 Leads</button>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════ -->
+<!-- SCREEN: FORM                          -->
+<!-- ══════════════════════════════════════ -->
+<div class="container">
+<div id="screenForm" class="screen">
+  <h1>Ihr nächster Schritt zu mehr<br><span class="accent">Energieeffizienz</span></h1>
+  <p class="subtitle">Vielen Dank für Ihr Interesse an unserer Seminarveranstaltung. Wählen Sie Ihr gewünschtes Beratungsprodukt — wir melden uns innerhalb von 24 Stunden bei Ihnen.</p>
+
+  <!-- Contact Fields -->
+  <div class="form-section">
+    <div class="row" style="margin-bottom:14px">
+      <div class="field-group">
+        <label class="field-label">Vorname *</label>
+        <input id="fVorname" placeholder="Max">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Nachname *</label>
+        <input id="fNachname" placeholder="Mustermann">
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Sparkasse / Institut *</label>
+      <input id="fSparkasse" placeholder="z. B. Sparkasse Rosenheim-Bad Aibling">
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div class="field-group">
+        <label class="field-label">E-Mail *</label>
+        <input id="fEmail" type="email" placeholder="m.mustermann@sparkasse.de">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Telefon</label>
+        <input id="fTelefon" placeholder="+49 …">
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Selection -->
+  <div class="form-section">
+    <div class="products-label">Beratungsprodukt wählen *</div>
+    <div class="product-list" id="productList"></div>
+  </div>
+
+  <!-- Notes -->
+  <div class="form-section">
+    <label class="field-label">Anmerkung (optional)</label>
+    <textarea id="fAnmerkung" placeholder="z. B. gewünschter Zeitraum, Anzahl Standorte, besondere Anforderungen …"></textarea>
+  </div>
+
+  <!-- Submit -->
+  <button class="btn-submit" id="btnSubmit" disabled onclick="handleSubmit()">Anfrage absenden →</button>
+  <p class="form-hint">Ihre Daten werden ausschließlich zur Kontaktaufnahme verwendet.</p>
+</div>
+
+<!-- ══════════════════════════════════════ -->
+<!-- SCREEN: SENDING                       -->
+<!-- ══════════════════════════════════════ -->
+<div id="screenSending" class="screen hidden">
+  <div class="sending-card">
+    <div class="spinner"></div>
+    <p style="font-family:var(--serif);font-size:1.1rem;font-weight:600;margin-bottom:6px">Anfrage wird übermittelt…</p>
+    <p style="font-size:0.85rem;color:var(--muted)">Einen Moment bitte.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════ -->
+<!-- SCREEN: CONFIRMATION (Customer View)  -->
+<!-- ══════════════════════════════════════ -->
+<div id="screenSuccess" class="screen hidden">
+  <div class="confirm-card">
+    <div class="confirm-icon">✅</div>
+    <h2>Vielen Dank für Ihre Anfrage!</h2>
+    <p>Wir haben Ihre Anfrage erhalten. Eine Bestätigung wurde an<br><strong id="confirmEmail"></strong> gesendet.</p>
+    <p style="margin-top:12px">Ihr zuständiger Ansprechpartner wird sich <strong>in Kürze</strong> bei Ihnen melden.</p>
+
+    <div class="confirm-badge" id="confirmBadge"></div>
+
+    <div class="confirm-summary">
+      <div class="label">Zusammenfassung Ihrer Anfrage</div>
+      <div class="detail" id="confirmDetail"></div>
+    </div>
+
+    <button class="btn-reset" onclick="resetForm()">Neue Anfrage erfassen</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════ -->
+<!-- SCREEN: ADMIN (Lead Database)         -->
+<!-- ══════════════════════════════════════ -->
+<div id="screenAdmin" class="screen hidden">
+  <h1 style="font-size:1.6rem;margin-bottom:6px">Lead-Datenbank</h1>
+  <p class="subtitle" style="margin-bottom:20px">Alle eingegangenen Anfragen nach Seminarveranstaltungen.</p>
+  <div id="leadsContainer"></div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ═══════════════════════════════════════════════
+// PRODUCT & CONTACT DATABASE
+// ═══════════════════════════════════════════════
+const PRODUCTS = [
+  {
+    id: "energieaudit",
+    label: "Energieaudit DIN 16247",
+    icon: "🔍",
+    desc: "Systematische Energieanalyse nach DIN EN 16247 für Ihre Liegenschaften",
+    contact: { name: "Akrem Nahali", email: "akrem93@hotmail.com", role: "BAFA Energieberater" },
+    color: "#0A6E5C"
+  },
+  {
+    id: "iso50001",
+    label: "Energiemanagementsystem ISO 50001",
+    icon: "⚙️",
+    desc: "Aufbau und Zertifizierungsbegleitung eines EnMS nach ISO 50001",
+    contact: { name: "Akrem Nahali", email: "nahaliakrem93@gmail.com", role: "IRCA Lead Auditor ISO 50001" },
+    color: "#1A5276"
+  },
+  {
+    id: "zaehlerkonzept",
+    label: "Zählerkonzept",
+    icon: "📊",
+    desc: "Konzeption der Messinfrastruktur für transparentes Energiemonitoring",
+    contact: { name: "Akrem Nahali", email: "akrem93@hotmail.com", role: "Messtechnik & Monitoring" },
+    color: "#6C3483"
+  },
+  {
+    id: "portfolio",
+    label: "Gebäude-Portfolio-Analyse",
+    icon: "🏢",
+    desc: "Energetische Bewertung und Priorisierung Ihres Immobilienbestands",
+    contact: { name: "Akrem Nahali", email: "nahaliakrem93@gmail.com", role: "Portfolio-Analyse" },
+    color: "#BA4A00"
+  },
+  {
+    id: "sonstiges",
+    label: "Sonstiges",
+    icon: "💡",
+    desc: "Individuelle Anfrage zu Energieeffizienz & Nachhaltigkeit",
+    contact: { name: "Akrem Nahali", email: "akrem93@hotmail.com", role: "Teamleiter Energie & Nachhaltigkeit" },
+    color: "#2C3E50"
+  }
+];
+
+const TEAM_SENDER = "energieteam@bayernfm.de";
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let selectedProduct = null;
+let currentScreen = "form";
+
+// ═══════════════════════════════════════════════
+// RENDER PRODUCT CARDS
+// ═══════════════════════════════════════════════
+function renderProducts() {
+  const list = document.getElementById("productList");
+  list.innerHTML = PRODUCTS.map(p => `
+    <div class="product-card" data-id="${p.id}" style="--sel-color:${p.color}" onclick="selectProduct('${p.id}')">
+      <div class="product-icon">${p.icon}</div>
+      <div>
+        <div class="product-name">${p.label}</div>
+        <div class="product-desc">${p.desc}</div>
+      </div>
+      <div class="product-check" style="color:${p.color}">✓</div>
+    </div>
+  `).join("");
+}
+
+function selectProduct(id) {
+  selectedProduct = PRODUCTS.find(p => p.id === id);
+  document.querySelectorAll(".product-card").forEach(c => {
+    c.classList.toggle("selected", c.dataset.id === id);
+  });
+  validateForm();
+}
+
+// ═══════════════════════════════════════════════
+// FORM VALIDATION
+// ═══════════════════════════════════════════════
+function getFormData() {
+  return {
+    vorname: document.getElementById("fVorname").value.trim(),
+    nachname: document.getElementById("fNachname").value.trim(),
+    sparkasse: document.getElementById("fSparkasse").value.trim(),
+    email: document.getElementById("fEmail").value.trim(),
+    telefon: document.getElementById("fTelefon").value.trim(),
+    anmerkung: document.getElementById("fAnmerkung").value.trim(),
+  };
+}
+
+function validateForm() {
+  const f = getFormData();
+  const valid = f.vorname && f.nachname && f.sparkasse && f.email && selectedProduct;
+  document.getElementById("btnSubmit").disabled = !valid;
+}
+
+document.addEventListener("input", validateForm);
+
+// ═══════════════════════════════════════════════
+// SCREEN SWITCHING
+// ═══════════════════════════════════════════════
+function showScreen(id) {
+  ["screenForm","screenSending","screenSuccess","screenAdmin"].forEach(s => {
+    document.getElementById(s).classList.toggle("hidden", s !== id);
+  });
+  currentScreen = id;
+  const btn = document.getElementById("btnAdmin");
+  btn.classList.toggle("active", id === "screenAdmin");
+  btn.textContent = id === "screenAdmin" ? "← Zurück" : "📋 Leads";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function toggleAdmin() {
+  if (currentScreen === "screenAdmin") {
+    showScreen("screenForm");
+  } else {
+    loadLeads();
+    showScreen("screenAdmin");
+  }
+}
+
+// ═══════════════════════════════════════════════
+// PERSISTENT STORAGE (Lead Database)
+// ═══════════════════════════════════════════════
+async function saveLead(leadData) {
+  try {
+    const existing = await window.storage.get("bayernfm-leads").catch(() => null);
+    const all = existing ? JSON.parse(existing.value) : [];
+    all.push(leadData);
+    await window.storage.set("bayernfm-leads", JSON.stringify(all));
+  } catch (e) { console.error("DB save error:", e); }
+}
+
+async function loadLeads() {
+  const container = document.getElementById("leadsContainer");
+  container.innerHTML = '<p style="color:#aaa;text-align:center">Laden…</p>';
+  let leads = [];
+  try {
+    const res = await window.storage.get("bayernfm-leads");
+    leads = res ? JSON.parse(res.value) : [];
+  } catch { leads = []; }
+
+  if (leads.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>Noch keine Anfragen gespeichert.</p></div>';
+    return;
+  }
+
+  container.innerHTML = leads.slice().reverse().map(l => {
+    const prod = PRODUCTS.find(p => p.label === l.produkt) || PRODUCTS[4];
+    const date = l.datum ? new Date(l.datum).toLocaleDateString("de-DE", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" }) : "–";
+    return `
+      <div class="lead-card" style="border-left-color:${prod.color}">
+        <div class="lead-head">
+          <div>
+            <div class="lead-name">${l.vorname} ${l.nachname}</div>
+            <div class="lead-sparkasse">${l.sparkasse} · ${l.kundenEmail || ""}</div>
+          </div>
+          <span class="lead-date">${date}</span>
+        </div>
+        <div class="lead-tags">
+          <span class="lead-tag" style="background:${prod.color}14;color:${prod.color}">${l.produkt}</span>
+          <span style="color:#aaa">→ ${l.email_an}</span>
+        </div>
+        ${l.anmerkung ? `<div class="lead-note">„${l.anmerkung}"</div>` : ""}
+        <div style="margin-top:6px;font-size:0.7rem;color:#bbb">Status: ${l.emailSent ? "✅ E-Mails versendet" : "⏳ Ausstehend"}</div>
+      </div>`;
+  }).join("") + `<p class="lead-count">${leads.length} Anfrage${leads.length !== 1 ? "n" : ""} gespeichert</p>`;
+}
+
+// ═══════════════════════════════════════════════
+// SUBMIT HANDLER
+// ═══════════════════════════════════════════════
+async function handleSubmit() {
+  if (!selectedProduct) return;
+  const f = getFormData();
+  const product = selectedProduct;
+
+  showScreen("screenSending");
+
+  // ── Step 1: Save lead to DB ──
+  const leadRecord = {
+    vorname: f.vorname,
+    nachname: f.nachname,
+    sparkasse: f.sparkasse,
+    kundenEmail: f.email,
+    telefon: f.telefon,
+    produkt: product.label,
+    anmerkung: f.anmerkung,
+    ansprechpartner: product.contact.name,
+    email_an: product.contact.email,
+    datum: new Date().toISOString(),
+    emailSent: false
+  };
+  await saveLead(leadRecord);
+
+  // ── Step 2: Generate internal notification via AI (invisible to customer) ──
+  let internalSubject = `Neue Anfrage: ${product.label} – ${f.vorname} ${f.nachname}, ${f.sparkasse}`;
+  let internalBody = `Hallo ${product.contact.name.split(" ")[0]},\n\nnach unserer Seminarveranstaltung hat sich ein Interessent gemeldet:\n\nName: ${f.vorname} ${f.nachname}\nSparkasse: ${f.sparkasse}\nE-Mail: ${f.email}\nTelefon: ${f.telefon || "–"}\nProdukt: ${product.label}\nAnmerkung: ${f.anmerkung || "–"}\n\nBitte zeitnah Kontakt aufnehmen.\n\nViele Grüße\nBayernFM Consult – Fachteam Energie & Nachhaltigkeit`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content:
+          `Du bist ein internes E-Mail-System bei BayernFM Consult. Erstelle zwei E-Mails auf Deutsch.\n\n` +
+          `KONTEXT: Seminar-Nachakquise, Fachbereich Bau/Orga/Immobilien einer Sparkasse.\n\n` +
+          `INTERESSENT:\n- ${f.vorname} ${f.nachname}\n- ${f.sparkasse}\n- ${f.email}\n- Tel: ${f.telefon || "–"}\n- Produkt: ${product.label}\n- Anmerkung: ${f.anmerkung || "–"}\n\n` +
+          `EMAIL 1 – BESTÄTIGUNG AN KUNDE (Absender: ${TEAM_SENDER}):\nProfessionell, freundlich, kurz. Bedanke dich für die Anfrage nach dem Seminar. Teile mit, dass der zuständige Ansprechpartner sich in Kürze melden wird. Nenne NICHT den Namen des Ansprechpartners.\n\n` +
+          `EMAIL 2 – INTERNE MELDUNG AN ${product.contact.name} (${product.contact.email}):\nKnapp, handlungsorientiert. Alle Kundendaten. Bitte um zeitnahe Kontaktaufnahme.\n\n` +
+          `FORMAT (strikt einhalten):\n===BESTÄTIGUNG===\nBETREFF: ...\n---\n...\n===INTERN===\nBETREFF: ...\n---\n...`
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(b => b.text || "").join("") || "";
+
+    // Parse the two emails
+    const confirmPart = text.split("===INTERN===")[0] || "";
+    const internPart = text.split("===INTERN===")[1] || "";
+
+    const parseEmail = (part) => {
+      const subjectMatch = part.match(/BETREFF:\s*(.+)/i);
+      const bodyStart = part.indexOf("---");
+      return {
+        subject: subjectMatch ? subjectMatch[1].trim() : "",
+        body: bodyStart > -1 ? part.slice(bodyStart + 3).trim() : part.trim()
+      };
+    };
+
+    const confirmEmail = parseEmail(confirmPart);
+    const internEmail = parseEmail(internPart);
+    if (internEmail.subject) internalSubject = internEmail.subject;
+    if (internEmail.body) internalBody = internEmail.body;
+
+    // ── Step 2a: Send confirmation to customer (mailto with BayernFM as context) ──
+    if (confirmEmail.subject) {
+      const confirmMailto = `mailto:${f.email}?subject=${encodeURIComponent(confirmEmail.subject)}&body=${encodeURIComponent(confirmEmail.body + "\n\n--\nFachteam Energie & Nachhaltigkeit\nBayernFM Consult\n" + TEAM_SENDER)}`;
+      window.open(confirmMailto, "_blank");
+    }
+  } catch (err) {
+    console.error("AI generation failed, using fallback:", err);
+  }
+
+  // ── Step 3: Send internal notification to team member ──
+  const internMailto = `mailto:${product.contact.email}?subject=${encodeURIComponent(internalSubject)}&body=${encodeURIComponent(internalBody)}`;
+
+  // Small delay so the confirmation email opens first
+  setTimeout(() => { window.open(internMailto, "_blank"); }, 600);
+
+  // ── Step 4: Update DB record ──
+  try {
+    const existing = await window.storage.get("bayernfm-leads").catch(() => null);
+    if (existing) {
+      const all = JSON.parse(existing.value);
+      if (all.length > 0) all[all.length - 1].emailSent = true;
+      await window.storage.set("bayernfm-leads", JSON.stringify(all));
+    }
+  } catch (e) { console.error(e); }
+
+  // ── Step 5: Show confirmation to customer ──
+  setTimeout(() => {
+    document.getElementById("confirmEmail").textContent = f.email;
+    document.getElementById("confirmBadge").innerHTML =
+      `<span>${product.icon}</span> <span>${product.label}</span>`;
+    document.getElementById("confirmBadge").style.cssText =
+      `background:${product.color}0F;border:1px solid ${product.color}33;color:${product.color}`;
+    document.getElementById("confirmDetail").innerHTML =
+      `<strong>${f.vorname} ${f.nachname}</strong> · ${f.sparkasse}<br>Produkt: <strong>${product.label}</strong>${f.anmerkung ? "<br>Anmerkung: " + f.anmerkung : ""}`;
+    showScreen("screenSuccess");
+  }, 1200);
+}
+
+// ═══════════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════════
+function resetForm() {
+  document.getElementById("fVorname").value = "";
+  document.getElementById("fNachname").value = "";
+  document.getElementById("fSparkasse").value = "";
+  document.getElementById("fEmail").value = "";
+  document.getElementById("fTelefon").value = "";
+  document.getElementById("fAnmerkung").value = "";
+  selectedProduct = null;
+  document.querySelectorAll(".product-card").forEach(c => c.classList.remove("selected"));
+  document.getElementById("btnSubmit").disabled = true;
+  showScreen("screenForm");
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+renderProducts();
+</script>
+</body>
+</html>
